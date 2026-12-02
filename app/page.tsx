@@ -6,7 +6,6 @@ import { HomeFlashcards } from "@/components/flashcards/HomeFlashcards";
 import { StudyPlan } from "@/components/StudyPlan";
 import { COURSE } from "@/lib/course";
 import { avisosGerais, EDITAL_SITE, proximosPrazos } from "@/lib/avisos";
-import { fraseDoDia } from "@/lib/frases";
 import { daysUntilExam, EXAM_LABEL, examCountdown } from "@/lib/exam";
 import { lastRead, listDisciplines } from "@/lib/reader/queries";
 import { studentSession } from "@/lib/reader/session";
@@ -44,8 +43,6 @@ export default async function Home() {
       </details>}
     </section>
     <Avisos avisos={avisosGerais(now)} />
-    {/* Frase do dia: a mesma para todos, muda à meia-noite. */}
-    <p className="frase-card"><span aria-hidden="true">💬</span> <span><span className="eyebrow">Frase do dia</span>{fraseDoDia(now)}</span></p>
     {/* O cronograma vem primeiro: é por ele que o aluno sabe o que estudar hoje. */}
     <HomeFlashcards />
     <StudyPlan />
