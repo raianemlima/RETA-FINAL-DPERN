@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { bankDisciplinesFor, questionBankHref } from "@/lib/questions/day-link";
 import { WEEKDAY_NAMES } from "@/lib/study-plan";
 import { activityKeys, weekDates } from "@/lib/study-progress";
+import { Avisos } from "@/components/Avisos";
 import { InformativosTrail } from "@/components/InformativosTrail";
+import { avisoDoPlano } from "@/lib/avisos";
 import { type Informativo, informativoKey, informativoUrl } from "@/lib/informativos";
 import { vadeFor, vadeMaterial } from "@/lib/vade";
 
@@ -120,6 +122,7 @@ export function StudyPlanView() {
   return <div className="plan-view">
     <p className="eyebrow">{content.titulo}</p>
     <h1>{isToday ? `Hoje · ${WEEKDAY_NAMES[day]}` : WEEKDAY_NAMES[day]}</h1>
+    {avisoDoPlano(content.plano) && <Avisos avisos={[avisoDoPlano(content.plano)!]} label="Aviso do seu cronograma" />}
     {days.length > 0 && <nav className="plan-days" aria-label="Dias da semana">{days.map((item) => <button key={item.dia} type="button" className={`plan-day${item.dia === day ? " is-on" : ""}${item.dia === new Date().getDay() ? " is-today" : ""}`} aria-pressed={item.dia === day} onClick={() => setDay(item.dia)}>{WEEKDAY_NAMES[item.dia].slice(0, 3)}{item.dia === new Date().getDay() ? " ·hoje" : ""}{done && (item.atividades?.length ?? 0) > 0 && doneIn(item) === item.atividades!.length ? <span className="plan-day-done" aria-label=", concluído"> ✓</span> : null}</button>)}</nav>}
     {done && current && activities.length > 0 && <section className="plan-progress" aria-label="Seu progresso">
       <div className="plan-progress-row"><strong>{dayDone === activities.length ? "Dia concluído! 🎉" : `${dayDone} de ${activities.length} atividades concluídas`}</strong><span className="muted">Semana: {weekDone} de {weekTotal}</span></div>

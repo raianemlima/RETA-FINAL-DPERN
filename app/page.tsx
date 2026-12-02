@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AppTips } from "@/components/AppTips";
+import { Avisos } from "@/components/Avisos";
 import { HomeFlashcards } from "@/components/flashcards/HomeFlashcards";
 import { StudyPlan } from "@/components/StudyPlan";
 import { COURSE } from "@/lib/course";
+import { avisosGerais, EDITAL_SITE, proximosPrazos } from "@/lib/avisos";
 import { fraseDoDia } from "@/lib/frases";
 import { daysUntilExam, EXAM_LABEL, examCountdown } from "@/lib/exam";
 import { lastRead, listDisciplines } from "@/lib/reader/queries";
@@ -20,7 +22,7 @@ export default async function Home() {
   // "Continuar" é a ação mais comum: a disciplina lida por último ganha destaque.
   const resume = lastRead(disciplines);
   const others = disciplines.filter((discipline) => discipline !== resume);
-  const now = new Date(), days = daysUntilExam(now);
+  const now = new Date(), days = daysUntilExam(now), prazos = proximosPrazos(now);
   return <div className="home">
     {/* Faixa de capa no estilo da capa dos ebooks do Reta Final (fundo escuro, RETA FINAL em vermelho, RN em branco), como na DPE-SP. */}
     <header className="sp-cover">
@@ -29,10 +31,19 @@ export default async function Home() {
       <span className="sp-cover-band">Defensoria Pública do</span>
       <span className="sp-cover-state" aria-label="Rio Grande do Norte">RN</span>
     </header>
-    <section className="exam-card" aria-label="Data da prova">
+    <section className="exam-card" aria-label="Contagem para a prova">
       {days !== null && days > 1 && <span className="exam-days">{days}</span>}
-      <div><p><strong>{days !== null && days > 1 ? `dias para a prova da ${COURSE.defensoria}` : examCountdown(now)}</strong></p><p className="muted">{EXAM_LABEL ? `Prova: ${EXAM_LABEL}` : `Banca: ${COURSE.banca}. A data entra aqui assim que o edital sair.`}</p></div>
+      <div>
+        <p><strong>{days !== null && days > 1 ? `dias para a prova objetiva da ${COURSE.defensoria}` : examCountdown(now)}</strong></p>
+        <p className="muted">{EXAM_LABEL ? `Prova objetiva: ${EXAM_LABEL}${days !== null && days > 13 ? ` · ${Math.floor(days / 7)} semanas e ${days % 7} ${days % 7 === 1 ? "dia" : "dias"}` : ""}` : `Banca: ${COURSE.banca}. A data entra aqui assim que o edital sair.`}</p>
+      </div>
+      {prazos.length > 0 && <details className="edital-dates">
+        <summary>Próximas datas do edital</summary>
+        <ul>{prazos.map((prazo) => <li key={prazo.id} className={prazo.agora ? "is-now" : undefined}><strong>{prazo.titulo}</strong><span className="muted">{prazo.quando}</span>{prazo.detalhe && <span className="muted">{prazo.detalhe}</span>}</li>)}</ul>
+        <p className="muted">Datas previstas no Anexo I do edital, que podem mudar por edital posterior. Confira sempre no <a href={EDITAL_SITE} target="_blank" rel="noopener noreferrer">site do Cebraspe ↗</a>.</p>
+      </details>}
     </section>
+    <Avisos avisos={avisosGerais(now)} />
     {/* Frase do dia: a mesma para todos, muda à meia-noite. */}
     <p className="frase-card"><span aria-hidden="true">💬</span> <span><span className="eyebrow">Frase do dia</span>{fraseDoDia(now)}</span></p>
     {/* O cronograma vem primeiro: é por ele que o aluno sabe o que estudar hoje. */}

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { ChangeEvent, useCallback, useEffect, useState } from "react";
+import { Avisos } from "@/components/Avisos";
+import { avisoDoPlano } from "@/lib/avisos";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_STUDY_PLAN_BYTES, OFFICIAL_PLANS, type OfficialPlan, type PlanChoice, STUDY_PLAN_ACCEPT, STUDY_PLAN_BUCKET, WEEKDAY_NAMES } from "@/lib/study-plan";
 
@@ -57,6 +59,7 @@ export function StudyPlan() {
   const options = (Object.keys(OFFICIAL_PLANS) as OfficialPlan[]).filter((key) => state?.oficiais[key]);
   return <section className="plan-card" aria-labelledby="meu-cronograma">
     <h2 id="meu-cronograma" className="section-title" style={{ margin: 0 }}>📅 Meu cronograma de estudos</h2>
+    {avisoDoPlano(plano) && <Avisos avisos={[avisoDoPlano(plano)!]} label="Aviso do seu cronograma" />}
     {plano && <Link className="button primary plan-today" href="/cronograma">Ver o que estudar hoje ({today}) →</Link>}
     <fieldset className="plan-choice" disabled={busy}>
       <legend className="muted">{plano ? "Cronograma que você segue" : "Escolha o cronograma que vai seguir"}</legend>

@@ -7,8 +7,10 @@ texto original do material.
 
 Cópia do app do **Reta Final DPE-SP** (repositório `-home-user-duo-reta-final`, em 20/11/2026), com a identidade do
 curso trocada. Tudo o que muda de um Reta Final para outro fica em **`lib/course.ts`**: nome do curso, defensoria,
-banca e data da prova. **Quando o edital sair**, preencha `examDate` (ex.: `"2027-05-16"`) e `examLabel`
-(ex.: `"domingo, 16 de maio de 2027"`) ali: a contagem regressiva volta a aparecer na página inicial e no menu.
+banca e data da prova. O edital saiu (Edital nº 1 – DPE/RN – Defensor, DOE/RN de 2/12/2026): a prova objetiva é em
+**4/4/2027** e a contagem regressiva aparece na página inicial e no menu. Os avisos aos alunos (inscrições, taxa,
+cronogramas pós-edital, simulados, um aviso por cronograma de 3h/4h/6h) e as datas do Anexo I ficam em
+**`lib/avisos.ts`**: cada aviso some sozinho quando o prazo passa; se o Cebraspe mudar uma data, ajuste ali.
 
 Derivado do [Ateliê do Conhecimento](https://github.com/raianemlima/atelie-do-conhecimento) (extração, limpeza,
 segmentação e motor de etapas). Design: `docs/superpowers/specs/`. Plano: `docs/superpowers/plans/`.

@@ -467,3 +467,23 @@ label { display: grid; gap: .35rem; font-weight: 600; font-size: .9rem; }
 :root[data-theme="dark"] .paragraph.fx-box { background: var(--bx-d); color: var(--text); }
 /* Títulos das seções como no PDF: verde, com letras espaçadas. */
 .section-head h1, .section-subhead { color: var(--brand); letter-spacing: .04em; }
+
+/* Avisos aos alunos (edital, prazos, cronogramas pós-edital) e datas do edital na contagem da prova. */
+.avisos { display: grid; gap: var(--s-2); margin: 0 0 var(--s-4); }
+.plan-card .avisos, .plan-view .avisos { margin: 0; }
+.aviso { display: flex; gap: var(--s-3); align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--tip-border); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
+.aviso.is-urgent { border-left-color: var(--danger); background: var(--tip-bg); }
+.aviso-icon { font-size: 1.3rem; line-height: 1.4; }
+.aviso-body { flex: 1; min-width: 0; }
+.aviso-body p { margin: 0 0 var(--s-1); line-height: 1.5; }
+.aviso-title { font-weight: 700; }
+.aviso-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin-top: var(--s-2); }
+.aviso-actions a { overflow-wrap: anywhere; }
+.edital-dates { flex-basis: 100%; }
+.edital-dates > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.edital-dates ul { list-style: none; margin: 0 0 var(--s-2); padding: 0; display: grid; gap: var(--s-2); }
+.edital-dates li { display: grid; gap: 2px; padding-left: var(--s-3); border-left: 3px solid var(--border); }
+.edital-dates li.is-now { border-left-color: var(--accent-text); }
+.edital-dates p { margin: 0; }
+.aviso-actions .button.ghost { padding-inline: .6rem; }
+.aviso-actions > .button.ghost:first-child { margin-left: -.6rem; }
