@@ -9,13 +9,15 @@ import { daySchedule, tempoToSeconds } from "@/lib/study-timer";
 import { StartTimerButton, StudyStart, TimerPanel, useStudyStart } from "@/components/StudyTimer";
 import { Avisos } from "@/components/Avisos";
 import { InformativosTrail } from "@/components/InformativosTrail";
+import { TrilhaPassos } from "@/components/TrilhaPassos";
 import { avisoDoPlano } from "@/lib/avisos";
 import { type Informativo, informativoKey, informativoUrl } from "@/lib/informativos";
+import { passoKey, type TrilhaPasso } from "@/lib/trilhas";
 import { vadeFor, vadeMaterial } from "@/lib/vade";
 
 type Activity = { titulo: string; tempo: string; links: { href: string; rotulo: string }[] };
 type Day = { dia: number; titulo: string; html: string; atividades?: Activity[] };
-type Annex = { titulo: string; html: string; informativos?: Informativo[] };
+type Annex = { titulo: string; html: string; informativos?: Informativo[]; trilha?: string; intro?: string; passos?: TrilhaPasso[] };
 type Content = { plano: string; titulo: string; tipo: "docx"; geral: string; dias: Day[]; anexos: Annex[]; vade?: string[]; vadeLeitor?: Record<string, string>; banco?: string[] } | { plano: string; titulo: string; tipo: "arquivo" };
 // Semana de estudo começa na segunda.
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -78,6 +80,27 @@ export function StudyPlanView() {
       apply(!lido); setProgressError(failure instanceof Error ? failure.message : "Não foi possível salvar.");
     } finally { setSalvandoInf(null); }
   }, [lidos]);
+  // Trilhas Inteligentes em passos: os passos que o aluno já fez (null: marcação indisponível ou cronograma sem trilhas).
+  const [passosFeitos, setPassosFeitos] = useState<Set<string> | null>(null); const [salvandoPasso, setSalvandoPasso] = useState<string | null>(null); const [passoError, setPassoError] = useState("");
+  const hasTrilhas = Boolean(content && content.tipo === "docx" && content.anexos.some((annex) => annex.passos?.length));
+  useEffect(() => {
+    if (!hasTrilhas) return;
+    fetch("/api/cronograma/trilhas").then(async (response) => {
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok && payload.disponivel) setPassosFeitos(new Set(payload.feitos as string[]));
+    }).catch(() => undefined);
+  }, [hasTrilhas]);
+  const togglePasso = useCallback(async (trilha: string, passo: TrilhaPasso) => {
+    const key = passoKey(trilha, passo.numero); const feito = !passosFeitos?.has(key);
+    const apply = (on: boolean) => setPassosFeitos((current) => { const next = new Set(current ?? []); if (on) next.add(key); else next.delete(key); return next; });
+    apply(feito); setSalvandoPasso(key); setPassoError("");
+    try {
+      const response = await fetch("/api/cronograma/trilhas", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ trilha, passo: passo.numero, feito }) });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({})))?.error?.message ?? "Não foi possível salvar.");
+    } catch (failure) {
+      apply(!feito); setPassoError(failure instanceof Error ? failure.message : "Não foi possível salvar.");
+    } finally { setSalvandoPasso(null); }
+  }, [passosFeitos]);
   const toggle = useCallback(async (dia: string, atividade: string) => {
     const key = `${dia}|${atividade}`; const concluida = !done?.has(key);
     const apply = (on: boolean) => setDone((current) => { const next = new Set(current ?? []); if (on) next.add(key); else next.delete(key); return next; });
@@ -166,7 +189,11 @@ export function StudyPlanView() {
             const next = annexes[trail].informativos!.find((item) => !lidos.has(informativoKey(item)));
             return next ? <a className="button primary" href={informativoUrl(next)} target="_blank" rel="noopener noreferrer">Próximo: {next.tribunal} {next.numero} ↗</a> : null;
           })()}
-          {trail !== null && <button type="button" className="button ghost" onClick={() => show(trail)}>Ver a trilha ↓</button>}
+          {trail !== null && (() => {
+            // Trilha em passos: a atividade do dia já mostra o próximo passo (o aluno segue no próprio ritmo).
+            const annex = annexes[trail]; const next = annex?.trilha && annex.passos && passosFeitos ? annex.passos.find((passo) => !passosFeitos.has(passoKey(annex.trilha!, passo.numero))) : undefined;
+            return <button type="button" className="button ghost" onClick={() => show(trail)}>{next ? `Próximo: Passo ${next.numero}${next.titulo ? ` · ${next.titulo}` : ""} ↓` : "Ver a trilha ↓"}</button>;
+          })()}
         </div>}
       </li>;
     })}</ol>}
@@ -177,8 +204,11 @@ export function StudyPlanView() {
     {annexes.length > 0 && <section className="plan-annexes" aria-label="Trilhas e materiais do cronograma"><h2 className="section-title">Trilhas e materiais</h2>
       {annexes.map((annex) => <details key={annex.index} id={`anexo-${annex.index}`} className="plan-general" open={open === annex.index} onToggle={(event) => { if ((event.target as HTMLDetailsElement).open) setOpen(annex.index); else if (open === annex.index) setOpen(null); }}><summary>{annex.titulo}</summary>
         {annex.informativos && lidos && <InformativosTrail itens={annex.informativos} lidos={lidos} salvando={salvandoInf} onToggle={(item) => void toggleInformativo(item)} />}
-        {/* Com a lista interativa, a tabela do Word sai da tela (a lista tem as mesmas linhas); o texto de orientação fica. */}
-        <div className={`plan-html${annex.informativos && lidos ? " has-trail" : ""}`} dangerouslySetInnerHTML={{ __html: annex.html }} /></details>)}
+        {/* Trilha em passos com a marcação disponível: os passos substituem o texto corrido (é o mesmo conteúdo, separado). */}
+        {annex.trilha && annex.passos && passosFeitos
+          ? <TrilhaPassos trilha={annex.trilha} intro={annex.intro ?? ""} passos={annex.passos} feitos={passosFeitos} salvando={salvandoPasso} erro={passoError} onToggle={(passo) => void togglePasso(annex.trilha!, passo)} />
+          /* Com a lista interativa, a tabela do Word sai da tela (a lista tem as mesmas linhas); o texto de orientação fica. */
+          : <div className={`plan-html${annex.informativos && lidos ? " has-trail" : ""}`} dangerouslySetInnerHTML={{ __html: annex.html }} />}</details>)}
     </section>}
     {content.geral && <details className="plan-general" open={!days.length}><summary>Orientações e visão geral da semana</summary><div className="plan-html" dangerouslySetInnerHTML={{ __html: content.geral }} /></details>}
     <p><Link href="/">← Trocar de cronograma</Link></p>

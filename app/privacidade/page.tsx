@@ -22,7 +22,7 @@ export default function PrivacyPage() {
     <h2>O que guardamos</h2>
     <ul>
       <li><strong>Cadastro:</strong> seu e-mail e nome, para liberar e identificar o seu acesso. A senha fica guardada de forma criptografada; ninguém da equipe a vê.</li>
-      <li><strong>Seu estudo:</strong> grifos, anotações e o caderno de revisão; a última seção lida em cada disciplina; suas respostas no banco de questões; seus flashcards; as atividades do cronograma que você marcou como concluídas; os informativos que marcou como lidos; o cronograma que você escolheu ou o arquivo de cronograma que enviou.</li>
+      <li><strong>Seu estudo:</strong> grifos, anotações e o caderno de revisão; a última seção lida em cada disciplina; suas respostas no banco de questões; seus flashcards; as atividades do cronograma que você marcou como concluídas; os informativos que marcou como lidos e os passos das trilhas que marcou como feitos; o cronograma que você escolheu ou o arquivo de cronograma que enviou.</li>
       <li><strong>Avisos no celular (só se você ativar):</strong> o endereço técnico do aparelho fornecido pelo navegador, para enviar a notificação de material novo.</li>
       <li><strong>Segurança:</strong> um contador de uso por aluno, para evitar abuso do sistema, e registros técnicos das requisições (rota, horário, resultado), sem o conteúdo do seu estudo.</li>
       <li><strong>PDFs baixados:</strong> cada PDF que você baixa leva o seu e-mail e a data na marca d’água e no rodapé. Essa informação vai no arquivo; não fica guardada em outro lugar.</li>

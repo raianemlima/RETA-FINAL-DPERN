@@ -504,3 +504,18 @@ label { display: grid; gap: .35rem; font-weight: 600; font-size: .9rem; }
 /* O painel não cobre o fim da página nem, no celular, a barra de navegação. */
 .plan-view:has(.timer-panel) { padding-bottom: 12rem; }
 @media (max-width: 767px) { .timer-panel { bottom: calc(64px + env(safe-area-inset-bottom)); } }
+
+/* Trilhas Inteligentes em passos: cada passo abre o conteúdo e tem a marcação "Passo n feito". */
+.trilha { display: grid; gap: var(--s-3); margin-bottom: var(--s-3); }
+.trilha-passos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.trilha-passo { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-2) var(--s-3); display: grid; gap: var(--s-2); }
+.trilha-passo.is-next { border-left: 4px solid var(--accent); }
+.trilha-passo details > summary { display: flex; align-items: center; gap: var(--s-2); cursor: pointer; list-style: none; font-weight: 700; }
+.trilha-passo details > summary::-webkit-details-marker { display: none; }
+.trilha-passo details > .plan-html { margin-top: var(--s-2); }
+.trilha-passo-n { flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--surface-2); font-weight: 700; }
+.trilha-passo.is-done .trilha-passo-n { background: var(--accent); color: var(--on-accent, #fff); }
+.trilha-passo-title { display: grid; gap: 2px; }
+.trilha-passo-title .eyebrow { margin: 0; }
+.trilha-passo.is-done .trilha-passo-title { color: var(--muted); }
+.trilha-passo .plan-check { justify-self: start; }

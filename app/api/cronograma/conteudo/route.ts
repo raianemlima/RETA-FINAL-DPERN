@@ -5,6 +5,7 @@ import { ApiError, handleRoute } from "@/lib/server/http";
 import { ownPlanFiles } from "@/lib/server/study-plan-files";
 import { isOfficialPlan, isPlanChoice, OFFICIAL_PLANS, STUDY_PLAN_BUCKET } from "@/lib/study-plan";
 import { studyPlanFromDocx } from "@/lib/study-plan-view";
+import { trilhaDoPlano } from "@/lib/trilhas";
 import { QUESTIONS } from "@/lib/questions/data";
 
 // Disciplinas que têm questões no banco: o cronograma só oferece o atalho do banco para elas.
@@ -34,6 +35,8 @@ export function GET() {
     if (error || !blob) throw new ApiError(404, "not_found", plano === "proprio" ? "Não foi possível abrir o seu cronograma." : "A equipe ainda não publicou este cronograma.");
     const [view, vade] = await Promise.all([studyPlanFromDocx(Buffer.from(await blob.arrayBuffer())), listVade(supabase)]);
     // Os Vade Espertos publicados: as atividades "Vade Esperto – X" ganham o botão para abrir o PDF.
-    return NextResponse.json({ plano, titulo, tipo: "docx", ...view, banco: BANK_DISCIPLINES, vade: vade.filter((item) => item.disponivel || item.leitor).map((item) => item.slug), vadeLeitor: Object.fromEntries(vade.filter((item) => item.leitor).map((item) => [item.slug, item.leitor])) }, { headers: { "cache-control": "private, max-age=300" } });
+    // Trilhas em passos: a marcação é do cronograma que o aluno segue (a ordem dos passos muda entre eles).
+    const anexos = view.anexos.map((annex) => (annex.trilha ? { ...annex, trilha: trilhaDoPlano(plano ?? "proprio", annex.trilha) } : annex));
+    return NextResponse.json({ plano, titulo, tipo: "docx", ...view, anexos, banco: BANK_DISCIPLINES, vade: vade.filter((item) => item.disponivel || item.leitor).map((item) => item.slug), vadeLeitor: Object.fromEntries(vade.filter((item) => item.leitor).map((item) => [item.slug, item.leitor])) }, { headers: { "cache-control": "private, max-age=300" } });
   });
 }

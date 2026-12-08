@@ -6,6 +6,7 @@ import { parseDocument } from "htmlparser2";
 import mammoth from "mammoth";
 import sanitizeHtml from "sanitize-html";
 import { type Informativo, informativosFromRows, isInformativosTitle } from "@/lib/informativos";
+import { passoNumber, type TrilhaPasso, trilhaKey } from "@/lib/trilhas";
 
 // Cronograma em Word lido dentro do app: vira HTML limpo (só formatação, tabelas e links http/https) e é
 // dividido por dia da semana, para o aluno ver de cara o que estudar hoje.
@@ -14,7 +15,9 @@ export type StudyPlanLink = { href: string; rotulo: string };
 export type StudyPlanActivity = { titulo: string; tempo: string; links: StudyPlanLink[] };
 export type StudyPlanDay = { dia: number; titulo: string; html: string; atividades?: StudyPlanActivity[] };
 // Depois dos dias, o cronograma traz material de apoio (ex.: "TRILHAS INTELIGENTES", uma trilha por disciplina).
-export type StudyPlanAnnex = { titulo: string; html: string; informativos?: Informativo[] };
+// Anexo que é uma trilha em passos ("PASSO 1 | Doutrina"…): "trilha" é a chave para marcar os passos, "intro" o texto
+// antes do primeiro passo e "passos" cada passo com o seu conteúdo.
+export type StudyPlanAnnex = { titulo: string; html: string; informativos?: Informativo[]; trilha?: string; intro?: string; passos?: TrilhaPasso[] };
 export type StudyPlanView = { geral: string; dias: StudyPlanDay[]; anexos: StudyPlanAnnex[] };
 
 // 0 = domingo … 6 = sábado, como Date.getDay().
@@ -52,6 +55,24 @@ export function informativosOf(html: string): Informativo[] {
   const rows = findAll((item) => item.name === "tr", parseDocument(html).children)
     .map((row) => findAll((item) => item.name === "td" || item.name === "th", [row]).map((cell) => textContent(cell)));
   return informativosFromRows(rows);
+}
+
+// Passos de uma trilha: cada tabela "PASSO n | título" abre um passo, com tudo o que vem até a próxima.
+// O que vem antes do primeiro passo é a introdução. Trilha com menos de dois passos não vira lista.
+export function passosOf(html: string): { intro: string; passos: TrilhaPasso[] } | null {
+  const passos: TrilhaPasso[] = []; let intro = "";
+  for (const node of parseDocument(html).children) {
+    const cells = node.type === "tag" && (node as Element).name === "table" ? findAll((item) => item.name === "td" || item.name === "th", [node]) : [];
+    const numero = cells[0] ? passoNumber(textContent(cells[0])) : null;
+    if (numero !== null && !passos.some((passo) => passo.numero === numero)) {
+      passos.push({ numero, titulo: cells[1] ? textContent(cells[1]).replace(/\s+/g, " ").trim() : "", html: "" });
+      continue;
+    }
+    const piece = render(node, { encodeEntities: "utf8" });
+    const current = passos.at(-1);
+    if (current) current.html += piece; else intro += piece;
+  }
+  return passos.length >= 2 ? { intro, passos } : null;
 }
 
 export function activitiesOf(html: string): StudyPlanActivity[] {
@@ -137,6 +158,9 @@ export async function studyPlanFromDocx(buffer: Buffer): Promise<StudyPlanView> 
   return { geral: sanitizeHtml(view.geral, SANITIZE), dias: view.dias.map(clean).map((day) => ({ ...day, atividades: activitiesOf(day.html) })), anexos: view.anexos.map(clean).filter((annex) => annex.html.trim()).map((annex) => {
     // Trilha dos Informativos com a tabela: vira lista para marcar como lido (a tabela continua no HTML, para quem quiser ver).
     const informativos = isInformativosTitle(annex.titulo) ? informativosOf(annex.html) : [];
-    return informativos.length >= 3 ? { ...annex, informativos } : annex;
+    if (informativos.length >= 3) return { ...annex, informativos };
+    // Trilha em passos: o aluno marca cada passo feito.
+    const steps = passosOf(annex.html);
+    return steps ? { ...annex, trilha: trilhaKey(annex.titulo), ...steps } : annex;
   }) };
 }
