@@ -6,6 +6,7 @@ import { parseDocument } from "htmlparser2";
 import mammoth from "mammoth";
 import sanitizeHtml from "sanitize-html";
 import { type Informativo, informativosFromRows, isInformativosTitle } from "@/lib/informativos";
+import { qconcursosFilterLabel, qconcursosHref } from "@/lib/questions/qconcursos";
 import { passoNumber, type TrilhaPasso, trilhaKey } from "@/lib/trilhas";
 
 // Cronograma em Word lido dentro do app: vira HTML limpo (só formatação, tabelas e links http/https) e é
@@ -42,7 +43,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
   allowedAttributes: { a: ["href", "target", "rel"], td: ["colspan", "rowspan"], th: ["colspan", "rowspan"] },
   allowedSchemes: ["http", "https", "mailto"],
   // Todo link abre fora do app, sem dar ao site de destino acesso à página do aluno.
-  transformTags: { a: (tagName, attribs) => ({ tagName, attribs: { ...attribs, target: "_blank", rel: "noopener noreferrer" } }) },
+  transformTags: { a: (tagName, attribs) => ({ tagName, attribs: { ...attribs, ...(attribs.href ? { href: qconcursosHref(attribs.href) } : {}), target: "_blank", rel: "noopener noreferrer" } }) },
   exclusiveFilter: (frame) => frame.tag === "a" && !frame.attribs.href,
 };
 
@@ -90,7 +91,7 @@ export function activitiesOf(html: string): StudyPlanActivity[] {
     for (const anchor of findAll((item) => item.name === "a" && Boolean(item.attribs.href), [node])) {
       const href = anchor.attribs.href; const text = textContent(anchor).replace(/\s+/g, " ").trim();
       if (current.links.some((link) => link.href === href)) continue;
-      const label = !text || looksLikeUrl(text) || text.endsWith("↗") ? hostOf(href) : text.replace(/\s*→\s*$/, "");
+      const label = qconcursosFilterLabel(href) ?? (!text || looksLikeUrl(text) || text.endsWith("↗") ? hostOf(href) : text.replace(/\s*→\s*$/, ""));
       const repeated = current.links.filter((link) => link.rotulo === label || link.rotulo.startsWith(`${label} (`)).length;
       current.links.push({ href, rotulo: repeated ? `${label} (${repeated + 1})` : label });
     }
@@ -140,12 +141,13 @@ export function dropToc(html: string): string {
   return render(document, { encodeEntities: "utf8" });
 }
 
-// Endereço enorme como texto do link quebra a leitura no celular: o link passa a mostrar só o site.
+// Endereço enorme como texto do link quebra a leitura no celular: o link passa a mostrar só o site (no filtro do
+// Qconcursos, o site com a banca e os anos do filtro).
 function shortenUrlLinks(html: string): string {
   const document = parseDocument(html);
   for (const anchor of findAll((item) => item.name === "a", document.children)) {
     const text = textContent(anchor).trim();
-    if (looksLikeUrl(text)) anchor.children = [new Text(`${hostOf(anchor.attribs.href ?? text)} ↗`)];
+    if (looksLikeUrl(text)) anchor.children = [new Text(`${qconcursosFilterLabel(anchor.attribs.href ?? text) ?? hostOf(anchor.attribs.href ?? text)} ↗`)];
   }
   return render(document, { encodeEntities: "utf8" });
 }

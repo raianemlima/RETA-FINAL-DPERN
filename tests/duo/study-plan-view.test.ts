@@ -42,6 +42,13 @@ describe("cronograma lido no app", () => {
       { titulo: "Súmulas do dia", tempo: "10min", links: [{ href: "https://a.com/1", rotulo: "Súmulas" }, { href: "https://a.com/2", rotulo: "a.com" }, { href: "https://a.com/3", rotulo: "a.com (2)" }] },
     ]);
   });
+  it("os dois filtros do Qconcursos do material aparecem com a banca e os anos de cada um", () => {
+    const q = "https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=9";
+    const first = `${q}&amp;examining_board_ids%5B%5D=2&amp;publication_year%5B%5D=2024&amp;publication_year%5B%5D=2026`;
+    const second = `${q}&amp;job_ids%5B%5D=175&amp;publication_year%5B%5D=2023&amp;publication_year%5B%5D=2026`;
+    const html = `<table><tr><td>ATIVIDADE 1 Questões do dia</td><td>TEMPO 30min</td></tr></table><p>Clique aqui: <a href="${first}">${first}</a></p><p>Terminou todas? Finalize com: <a href="${second}">${second}</a></p>`;
+    expect(activitiesOf(html)[0].links.map((link) => link.rotulo)).toEqual(["Qconcursos · Cebraspe · 2024 a 2026", "Qconcursos · todas as bancas · 2023 a 2026"]);
+  });
   it("ignora o sumário do Word (linhas só com link interno), que repetiria os dias", () => {
     const html = '<p><strong>SUMÁRIO </strong></p><p><a href="#_Toc1">SEGUNDA FEIRA\t6</a></p><p><a href="#_Toc2">DOMINGO· SIMULADO\t19</a></p><p>Veja <a href="#_Toc3">aqui</a> as regras.</p><h2>SEGUNDA FEIRA</h2><p>Questões</p>';
     const clean = dropToc(html);

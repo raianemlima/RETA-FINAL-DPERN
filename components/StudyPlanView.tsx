@@ -133,11 +133,15 @@ export function StudyPlanView() {
   const isToday = day === new Date().getDay();
   const annexes = content.anexos.map((annex, index) => ({ ...annex, index }));
   const activities = current?.atividades ?? [];
-  // Disciplinas do dia, tiradas das trilhas e do Vade Esperto, para o atalho do banco de questões do app.
+  // Disciplinas do dia para o atalho do banco de questões do app: as das trilhas do dia, como no filtro de questões
+  // do cronograma (o Vade Esperto de sexta, "Legislação Penal Especial", não põe Direito Penal no filtro do dia).
+  // Cronograma sem trilhas: as das demais atividades de estudo.
   const isStudy = (title: string) => !/^(quest[oõ]es|s[uú]mulas|temas|revis)/i.test(fold(title).trim());
+  const isTrail = (title: string) => /^trilha/i.test(fold(title).trim());
   // Só disciplinas com questões no banco (a prova da DPE-RN 2015 não tem, por exemplo, Direitos Humanos).
   const inBank = (title: string) => bankDisciplinesFor(title).filter((discipline) => !content.banco || content.banco.includes(discipline));
-  const dayDisciplines = [...new Set(activities.filter((activity) => isStudy(activity.titulo)).flatMap((activity) => inBank(activity.titulo)))];
+  const studyTitles = activities.map((activity) => activity.titulo).filter(isStudy);
+  const dayDisciplines = [...new Set((studyTitles.some(isTrail) ? studyTitles.filter(isTrail) : studyTitles).flatMap(inBank))];
   // Progresso: do dia aberto e da semana inteira (só dias com atividades separadas).
   const keysOf = (item: Day) => activityKeys((item.atividades ?? []).map((activity) => activity.titulo));
   const doneIn = (item: Day) => keysOf(item).filter((key) => done?.has(`${week[item.dia]}|${key}`)).length;
@@ -167,7 +171,7 @@ export function StudyPlanView() {
       // "Questões do dia" abre primeiro o banco do app nas disciplinas do dia; a trilha de cada disciplina, as questões dela.
       const isQuestions = /^quest/i.test(fold(activity.titulo).trim());
       const vade = /^vade/i.test(fold(activity.titulo).trim()) ? vadeFor(activity.titulo).filter((slug) => content.vade?.includes(slug)) : [];
-      const ownBank = isQuestions ? dayDisciplines : /^trilha/i.test(fold(activity.titulo).trim()) ? inBank(activity.titulo) : [];
+      const ownBank = isQuestions ? dayDisciplines : isTrail(activity.titulo) ? inBank(activity.titulo) : [];
       const doneKey = `${week[day]}|${dayKeys[position]}`; const isDone = Boolean(done?.has(doneKey));
       return <li key={position} className={`plan-activity${isDone ? " is-done" : ""}`}>
         <div className="plan-activity-head"><span className="plan-activity-n" aria-hidden={isDone || undefined}>{isDone ? "✓" : position + 1}</span><strong>{activity.titulo}</strong>{activity.tempo && <span className="badge">{activity.tempo}</span>}</div>
