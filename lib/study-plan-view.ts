@@ -1,6 +1,6 @@
 import "server-only";
 import render from "dom-serializer";
-import { findAll, textContent } from "domutils";
+import { findAll, prepend, removeElement, textContent } from "domutils";
 import { type ChildNode, type Element, Text } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import mammoth from "mammoth";
@@ -91,7 +91,7 @@ export function activitiesOf(html: string): StudyPlanActivity[] {
     for (const anchor of findAll((item) => item.name === "a" && Boolean(item.attribs.href), [node])) {
       const href = anchor.attribs.href; const text = textContent(anchor).replace(/\s+/g, " ").trim();
       if (current.links.some((link) => link.href === href)) continue;
-      const label = qconcursosFilterLabel(href) ?? (!text || looksLikeUrl(text) || text.endsWith("↗") ? hostOf(href) : text.replace(/\s*→\s*$/, ""));
+      const label = !text || looksLikeUrl(text) || text.endsWith("↗") ? linkLabel(href) : text.replace(/\s*→\s*$/, "");
       const repeated = current.links.filter((link) => link.rotulo === label || link.rotulo.startsWith(`${label} (`)).length;
       current.links.push({ href, rotulo: repeated ? `${label} (${repeated + 1})` : label });
     }
@@ -141,13 +141,48 @@ export function dropToc(html: string): string {
   return render(document, { encodeEntities: "utf8" });
 }
 
-// Endereço enorme como texto do link quebra a leitura no celular: o link passa a mostrar só o site (no filtro do
-// Qconcursos, o site com a banca e os anos do filtro).
+// Rótulo de um link do cronograma: o filtro do Qconcursos com o assunto, a banca e os anos; as súmulas do Dizer o
+// Direito; nos demais, o site.
+const DIZER_SUMULAS = /^(www\.)?buscadordizerodireito\.com\.br$/;
+export function linkLabel(href: string): string {
+  const qconcursos = qconcursosFilterLabel(href);
+  if (qconcursos) return qconcursos;
+  try {
+    const url = new URL(href);
+    if (DIZER_SUMULAS.test(url.hostname) && url.searchParams.get("categoria") === "18") return "Súmulas (Dizer o Direito)";
+  } catch { /* não é endereço: fica o texto */ }
+  return hostOf(href);
+}
+
+// "Súmulas do dia (Dizer o Direito) →" é um rótulo para os links que vêm logo depois, mas no Word o próprio rótulo
+// tem um link antigo, igual em todos os dias: o aluno abria sempre a mesma página. Rótulo terminado em "→" seguido
+// de endereços (até a próxima atividade) deixa de ser link; valem os endereços indicados.
+function unlinkArrowLabels(document: ReturnType<typeof parseDocument>) {
+  const blocks = document.children;
+  blocks.forEach((block, index) => {
+    for (const anchor of findAll((item) => item.name === "a", [block])) {
+      if (!/→\s*$/.test(textContent(anchor))) continue;
+      const rest: ChildNode[] = [];
+      // O resto do próprio bloco depois do rótulo e os blocos seguintes, até a próxima tabela (próxima atividade).
+      for (let parent: ChildNode | null = anchor; parent && parent !== block; parent = parent.parent as ChildNode | null) {
+        for (let sibling = parent.next; sibling; sibling = sibling.next) rest.push(sibling);
+      }
+      for (const next of blocks.slice(index + 1)) { if (next.type === "tag" && (next as Element).name === "table") break; rest.push(next); }
+      const indicated = findAll((item) => item.name === "a" && looksLikeUrl(textContent(item).trim()), rest);
+      if (!indicated.length) continue;
+      for (const child of [...anchor.children]) prepend(anchor, child);
+      removeElement(anchor);
+    }
+  });
+}
+
+// Endereço enorme como texto do link quebra a leitura no celular: o link passa a mostrar só o rótulo (ver linkLabel).
 function shortenUrlLinks(html: string): string {
   const document = parseDocument(html);
+  unlinkArrowLabels(document);
   for (const anchor of findAll((item) => item.name === "a", document.children)) {
     const text = textContent(anchor).trim();
-    if (looksLikeUrl(text)) anchor.children = [new Text(`${qconcursosFilterLabel(anchor.attribs.href ?? text) ?? hostOf(anchor.attribs.href ?? text)} ↗`)];
+    if (looksLikeUrl(text)) anchor.children = [new Text(`${linkLabel(anchor.attribs.href ?? text)} ↗`)];
   }
   return render(document, { encodeEntities: "utf8" });
 }

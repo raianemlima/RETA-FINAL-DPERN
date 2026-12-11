@@ -5,15 +5,17 @@ const BASE = "https://www.qconcursos.com/questoes-de-concursos/questoes?discipli
 
 describe("qconcursosFilterLabel", () => {
   it("mostra a banca e os anos do filtro do cronograma", () => {
-    expect(qconcursosFilterLabel(`${BASE}&examining_board_ids%5B%5D=2&job_ids%5B%5D=175&publication_year%5B%5D=2026&publication_year%5B%5D=2024&publication_year%5B%5D=2025`)).toBe("Qconcursos · Cebraspe · 2024 a 2026");
+    expect(qconcursosFilterLabel(`${BASE}&examining_board_ids%5B%5D=2&job_ids%5B%5D=175&publication_year%5B%5D=2026&publication_year%5B%5D=2024&publication_year%5B%5D=2025`)).toBe("Qconcursos: Direito Penal · Cebraspe · 2024 a 2026");
   });
   it("sem banca no filtro: todas as bancas", () => {
-    expect(qconcursosFilterLabel(`${BASE}&publication_year%5B%5D=2023&publication_year%5B%5D=2026`)).toBe("Qconcursos · todas as bancas · 2023 a 2026");
-    expect(qconcursosFilterLabel(BASE)).toBe("Qconcursos · todas as bancas");
+    expect(qconcursosFilterLabel(`${BASE}&publication_year%5B%5D=2023&publication_year%5B%5D=2026`)).toBe("Qconcursos: Direito Penal · todas as bancas · 2023 a 2026");
+    expect(qconcursosFilterLabel(BASE)).toBe("Qconcursos: Direito Penal · todas as bancas");
+    expect(qconcursosFilterLabel("https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=3&discipline_ids%5B%5D=2")).toBe("Qconcursos: Constitucional e Administrativo · todas as bancas");
+    expect(qconcursosFilterLabel("https://www.qconcursos.com/questoes-de-concursos/questoes?discipline_ids%5B%5D=77")).toBe("Qconcursos · todas as bancas");
   });
   it("banca desconhecida ou várias bancas", () => {
-    expect(qconcursosFilterLabel(`${BASE}&examining_board_ids%5B%5D=99&publication_year%5B%5D=2025`)).toBe("Qconcursos · banca do filtro · 2025");
-    expect(qconcursosFilterLabel(`${BASE}&examining_board_ids%5B%5D=2&examining_board_ids%5B%5D=3`)).toBe("Qconcursos · 2 bancas");
+    expect(qconcursosFilterLabel(`${BASE}&examining_board_ids%5B%5D=99&publication_year%5B%5D=2025`)).toBe("Qconcursos: Direito Penal · banca do filtro · 2025");
+    expect(qconcursosFilterLabel(`${BASE}&examining_board_ids%5B%5D=2&examining_board_ids%5B%5D=3`)).toBe("Qconcursos: Direito Penal · 2 bancas");
   });
   it("outros sites e endereços inválidos ficam de fora", () => {
     expect(qconcursosFilterLabel("https://scon.stj.jus.br/SCON/jt/jt.jsp")).toBeNull();

@@ -1,8 +1,8 @@
-import { Document, ExternalHyperlink, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
+import { Document, ExternalHyperlink, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun } from "docx";
 import { describe, expect, it } from "vitest";
 import { activitiesOf, dropToc, splitByWeekday, studyPlanFromDocx, weekdayOf } from "@/lib/study-plan-view";
 
-const docx = (children: Paragraph[]) => Packer.toBuffer(new Document({ sections: [{ children }] }));
+const docx = (children: (Paragraph | Table)[]) => Packer.toBuffer(new Document({ sections: [{ children }] }));
 
 describe("cronograma lido no app", () => {
   it("reconhece o título de cada dia da semana, com ou sem hífen e acento", () => {
@@ -47,7 +47,27 @@ describe("cronograma lido no app", () => {
     const first = `${q}&amp;examining_board_ids%5B%5D=2&amp;publication_year%5B%5D=2024&amp;publication_year%5B%5D=2026`;
     const second = `${q}&amp;job_ids%5B%5D=175&amp;publication_year%5B%5D=2023&amp;publication_year%5B%5D=2026`;
     const html = `<table><tr><td>ATIVIDADE 1 Questões do dia</td><td>TEMPO 30min</td></tr></table><p>Clique aqui: <a href="${first}">${first}</a></p><p>Terminou todas? Finalize com: <a href="${second}">${second}</a></p>`;
-    expect(activitiesOf(html)[0].links.map((link) => link.rotulo)).toEqual(["Qconcursos · Cebraspe · 2024 a 2026", "Qconcursos · todas as bancas · 2023 a 2026"]);
+    expect(activitiesOf(html)[0].links.map((link) => link.rotulo)).toEqual(["Qconcursos: Direito Penal · Cebraspe · 2024 a 2026", "Qconcursos: Direito Penal · todas as bancas · 2023 a 2026"]);
+  });
+  it("o rótulo 'Súmulas do dia →' não leva ao link antigo repetido: valem os endereços indicados do dia", async () => {
+    const generic = "https://buscadordizerodireito.com.br/jurisprudencia?categoria=18&subcategoria=179";
+    const day1 = "https://buscadordizerodireito.com.br/jurisprudencia?modo=lexical&categoria=18&subcategoria=184";
+    const day2 = "https://buscadordizerodireito.com.br/jurisprudencia?modo=lexical&categoria=18&subcategoria=185";
+    const url = (href: string) => new ExternalHyperlink({ link: href, children: [new TextRun(href)] });
+    const cell = (text: string) => new TableCell({ children: [new Paragraph(text)] });
+    const buffer = await docx([
+      new Paragraph({ text: "TERÇA FEIRA" }),
+      new Table({ rows: [new TableRow({ children: [cell("ATIVIDADE 1 Súmulas do dia"), cell("TEMPO 10min")] })] }),
+      new Paragraph({ children: [new ExternalHyperlink({ link: generic, children: [new TextRun("Súmulas do dia (Dizer o Direito) →")] }), new TextRun(" "), url(day1)] }),
+      new Paragraph({ text: "e" }),
+      new Paragraph({ children: [url(day2)] }),
+    ]);
+    const view = await studyPlanFromDocx(buffer);
+    const links = view.dias[0].atividades![0].links;
+    expect(links.map((link) => link.href)).toEqual([day1, day2]);
+    expect(links.map((link) => link.rotulo)).toEqual(["Súmulas (Dizer o Direito)", "Súmulas (Dizer o Direito) (2)"]);
+    expect(view.dias[0].html).not.toContain("subcategoria=179");
+    expect(view.dias[0].html).toContain("Súmulas do dia (Dizer o Direito)");
   });
   it("ignora o sumário do Word (linhas só com link interno), que repetiria os dias", () => {
     const html = '<p><strong>SUMÁRIO </strong></p><p><a href="#_Toc1">SEGUNDA FEIRA\t6</a></p><p><a href="#_Toc2">DOMINGO· SIMULADO\t19</a></p><p>Veja <a href="#_Toc3">aqui</a> as regras.</p><h2>SEGUNDA FEIRA</h2><p>Questões</p>';
