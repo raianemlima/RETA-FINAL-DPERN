@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { NONCE_HEADER } from "@/lib/csp";
 import { identityFromRequest } from "@/lib/server/identity";
 import { COURSE_TITLE } from "@/lib/course";
+import { festasAtivas } from "@/components/Festas";
 
 // Endereço público do app: deixa links, ícones e prévias compartilhadas resolverem no domínio dos alunos,
 // em vez de caminhos relativos. NEXT_PUBLIC_SITE_URL sobrescreve quando o domínio mudar.
@@ -32,7 +33,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Ler o cabeçalho também deixa toda página dinâmica, que é o que permite um nonce novo a cada resposta.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning data-season={festasAtivas(new Date()) ? "festas" : undefined}>
       {/* O navegador esconde o nonce depois de ler a página; a diferença na hidratação é esperada. */}
       <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: PREFERENCES }} /></head>
       <body>
