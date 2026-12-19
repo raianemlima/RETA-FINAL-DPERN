@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AppTips } from "@/components/AppTips";
 import { Avisos } from "@/components/Avisos";
+import { Festas } from "@/components/Festas";
 import { HomeFlashcards } from "@/components/flashcards/HomeFlashcards";
 import { StudyPlan } from "@/components/StudyPlan";
 import { COURSE } from "@/lib/course";
@@ -30,6 +31,7 @@ export default async function Home() {
       <span className="sp-cover-band">Defensoria Pública do</span>
       <span className="sp-cover-state" aria-label="Rio Grande do Norte">RN</span>
     </header>
+    <Festas now={now} />
     <section className="exam-card" aria-label="Contagem para a prova">
       {days !== null && days > 1 && <span className="exam-days">{days}</span>}
       <div>

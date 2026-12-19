@@ -524,3 +524,54 @@ label { display: grid; gap: .35rem; font-weight: 600; font-size: .9rem; }
 
 /* Equipe: formato em que cada material deve ser enviado. */
 .staff-format-hint { margin: .25rem 0; padding: .5rem .75rem; border-radius: var(--r-md); background: var(--surface-2); font-size: .9rem; }
+
+/* ===== Festas de fim de ano (só DPE-RN, até 31/12/2026; lib/festas.ts) ======================================
+   Conceito "Natal em Natal": céu noturno do RN, estrela de Belém em dourado e a silhueta das dunas.
+   Dourado só como decoração ou sobre fundo escuro (texto dourado sobre #1C1818: 10:1). Sem movimento para quem pediu. */
+:root { --festas-ouro: #E8C766; --festas-ouro-forte: #C9A227; --festas-noite: #141823; --festas-noite-2: #22283A; }
+
+.festas { position: relative; overflow: hidden; isolation: isolate; display: flex; gap: var(--s-4); align-items: flex-start;
+  margin: 0 0 var(--s-4); padding: var(--s-5) var(--s-5) calc(var(--s-6) + 18px); border-radius: var(--r-lg); color: #F4F1E6; box-shadow: var(--e-2);
+  background: radial-gradient(130% 120% at 85% 0%, var(--festas-noite-2) 0%, var(--festas-noite) 55%, #0D1018 100%); }
+/* Constelação: pontos fixos, alguns cintilam devagar. */
+.festas-ceu { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 24% 64%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 38% 14%, var(--festas-ouro) 50%, transparent 51%), radial-gradient(1px 1px at 52% 42%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 66% 18%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 78% 36%, var(--festas-ouro) 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 12%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 94% 58%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 48%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 58% 70%, #fff 50%, transparent 51%);
+  animation: festas-cintila 6s ease-in-out infinite alternate; }
+@keyframes festas-cintila { from { opacity: .55; } to { opacity: 1; } }
+.festas-estrela { flex: none; width: 52px; height: 52px; fill: var(--festas-ouro); filter: drop-shadow(0 0 10px rgba(232, 199, 102, .55)); animation: festas-brilho 4s ease-in-out infinite; }
+@keyframes festas-brilho { 0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 8px rgba(232, 199, 102, .45)); } 50% { transform: scale(1.06) rotate(8deg); filter: drop-shadow(0 0 16px rgba(232, 199, 102, .75)); } }
+.festas-texto { display: grid; gap: var(--s-2); max-width: 46rem; }
+.festas-texto p { margin: 0; color: #D9D5C8; }
+.festas-eyebrow { font-family: var(--font-brand); font-weight: 700; font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--festas-ouro) !important; }
+.festas-titulo { margin: 0; font-size: clamp(1.25rem, 3.6vw, 1.7rem); line-height: 1.2; color: #FFFFFF; text-wrap: balance; }
+.festas-selo { justify-self: start; margin-top: var(--s-1) !important; padding: .2rem .75rem; border: 1px solid rgba(232, 199, 102, .55); border-radius: var(--r-full); font-size: .85rem; font-weight: 700; color: var(--festas-ouro) !important; font-variant-numeric: tabular-nums; }
+/* Ano novo: o último algarismo "vira" de 6 para 7. */
+.festas-ano { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.festas-digitos { display: inline-grid; vertical-align: bottom; }
+.festas-digitos s, .festas-digitos b { grid-area: 1 / 1; text-decoration: none; }
+.festas-digitos s { color: #8A8676; animation: festas-sai 2.4s var(--ease) .4s both; }
+.festas-digitos b { color: var(--festas-ouro); text-shadow: 0 0 14px rgba(232, 199, 102, .55); animation: festas-entra 2.4s var(--ease) .4s both; }
+@keyframes festas-sai { 0%, 35% { opacity: 1; transform: translateY(0); } 70%, 100% { opacity: 0; transform: translateY(-.6em); } }
+@keyframes festas-entra { 0%, 35% { opacity: 0; transform: translateY(.6em); } 70%, 100% { opacity: 1; transform: translateY(0); } }
+/* Dunas de Genipabu no pé do cartão. */
+.festas-dunas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34px; z-index: -1; pointer-events: none; }
+.festas-dunas .duna-fundo { fill: rgba(232, 199, 102, .16); }
+.festas-dunas .duna-frente { fill: rgba(232, 199, 102, .32); }
+@media (max-width: 520px) { .festas { flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-4) calc(var(--s-6) + 14px); } .festas-estrela { width: 40px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .festas-digitos s { opacity: 0; } .festas-digitos b { opacity: 1; } }
+
+/* Detalhes no resto do app enquanto durar o período. */
+:root[data-season="festas"] .sp-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(1.5px 1.5px at 14% 20%, var(--festas-ouro) 50%, transparent 51%), radial-gradient(1px 1px at 26% 72%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 80% 16%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 88% 64%, var(--festas-ouro) 50%, transparent 51%),
+    radial-gradient(1px 1px at 64% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 8% 86%, #fff 50%, transparent 51%); opacity: .9; }
+:root[data-season="festas"] .exam-chip::before { content: "✦ "; color: var(--festas-ouro-forte); }
+:root[data-season="festas"] .sidebar { box-shadow: inset 0 3px 0 0 var(--festas-ouro-forte); }
+:root[data-season="festas"] .mobile-top { box-shadow: inset 0 3px 0 0 var(--festas-ouro-forte); }
+:root[data-season="festas"] .auth-logo { box-shadow: 0 0 0 3px var(--festas-ouro), 0 0 22px rgba(232, 199, 102, .45); position: relative; }
+:root[data-season="festas"] .auth-logo::after { content: "✦"; position: absolute; top: -6px; right: -6px; font-size: 1.15rem; line-height: 1; color: var(--festas-ouro); text-shadow: 0 0 8px rgba(232, 199, 102, .8); }
